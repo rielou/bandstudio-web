@@ -9,11 +9,11 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
-<link rel="stylesheet" href="./src/style.css">
+<link rel="stylesheet" href="./src-v02/style.css">
 <title>Band Studio</title>
 </head>
 <body>
-<header><div class="brand"><img src="./icon-192.png" alt=""><div><strong>band<span>studio</span></strong><small>Ton espace de répétition</small></div></div><div class="local"><i></i> Local</div></header>
+<header><div class="brand"><img src="./icon-192.png" alt=""><div><strong>band<span>studio</span></strong><small>Ton espace de répétition · v0.2</small></div></div><div class="local"><i></i> Local</div></header>
 <main>
 <section id="library">
 <div class="intro"><p class="eyebrow">BIBLIOTHÈQUE</p><h1>À toi de jouer.</h1><p>Importe un morceau et travaille chaque instrument à ton rythme.</p></div>
@@ -45,6 +45,7 @@
 </section>
 </main>
 <div id="busy" hidden role="status" aria-live="polite"><div class="busy-body"><div class="spinner"></div><div><strong id="busyTitle"></strong><p id="busyDetail"></p></div><button id="cancel" class="button quiet" hidden>Annuler</button></div><progress id="progress"></progress></div>
+<aside id="diagnostic" class="diagnostic" hidden><strong>Diagnostic</strong><p id="diagnosticText"></p><button id="copyDiagnostic" class="button secondary">Copier le diagnostic</button></aside>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./src/app.js"></script>
+<script type="module" src="./src-v02/app.js"></script>
 </body></html>

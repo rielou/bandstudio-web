@@ -1,4 +1,4 @@
-# Band Studio Web · v0.1
+# Band Studio Web · v0.2
 
 Une application de répétition musicale installable depuis Safari, hébergée sur GitHub Pages. Aucun traitement audio n'est effectué par un serveur.
 
@@ -8,10 +8,10 @@ Une application de répétition musicale installable depuis Safari, hébergée s
 2. Extrais cette archive ZIP dans Téléchargements. Sous Debian, ouvre le dossier contenant ce README. Par exemple :
 
 ```bash
-cd /mnt/c/Users/hp/Downloads/BandStudio-Web-v0.1/BandStudio-Web
+cd /mnt/c/Users/hp/Downloads/BandStudio-Web-v0.2/BandStudio-Web
 git init
 git add .
-git commit -m "Band Studio Web v0.1"
+git commit -m "Band Studio Web v0.2"
 git branch -M main
 git remote add origin https://github.com/rielou/bandstudio-web.git
 git push -u origin main
@@ -23,6 +23,12 @@ git push -u origin main
 6. Sur iPhone : ouvrir le site dans **Safari → Partager → Sur l'écran d'accueil**.
 
 Aucun PC à laisser allumé, pas d'abonnement à un hébergeur, pas d'AltStore. Le site est statique ; Internet est nécessaire pour le premier accès et les téléchargements de modèles. Si Safari conserve le cache, l'application et les pistes déjà enregistrées sont accessibles hors ligne. iOS peut purger ce cache et la bibliothèque ; exporte les pistes importantes.
+
+## Mise à jour v0.2
+
+Le modèle CPU ONNX est proposé par défaut, car le moteur Demucs WebGPU s'est arrêté sur le site publié alors que le CPU a terminé les quatre pistes de l'extrait. Le CPU reste lent, surtout sur mobile. Les options GPU sont expérimentales. Les vidéos MP4/MOV non fragmentées sont démultiplexées localement en audio seul, sans charger leurs images ; FFmpeg.wasm est le secours pour les cas incompatibles. Le lecteur de l'original utilise le moteur média natif de Safari. Les erreurs sont affichées dans un diagnostic copiable. La détection et le mixeur ne changent pas.
+
+Pour mettre à jour un dépôt existant, écraser les fichiers dans le dossier du projet (sans supprimer son dossier .git), puis git add, git commit et git push. Une fois la publication GitHub Actions verte, recharger le site et vérifier « v0.2 » dans l’en-tête. Le stockage IndexedDB est conservé.
 
 ## Utilisation
 
@@ -38,7 +44,7 @@ Aucun PC à laisser allumé, pas d'abonnement à un hébergeur, pas d'AltStore. 
 
 ## Limites de cette première version
 
-150 Mo par fichier et 8 minutes par morceau ; un morceau de plus de trois minutes peut saturer la mémoire d'un navigateur mobile, en particulier lors de la séparation six pistes. Commencer avec l'extrait intégré. Garder Safari ouvert, éviter les autres tâches lourdes. La compilation et le test réel des modèles sur iPhone restent à valider après publication ; il est possible que Safari ne puisse pas exécuter certains modèles. La séparation IA ne simule pas de pistes : en cas d'échec, l'application signale une erreur.
+150 Mo par fichier audio et jusqu’à 1 Go pour une vidéo MP4/MOV dont la piste audio peut être extraite directement ; 8 minutes par morceau ; un morceau de plus de trois minutes peut saturer la mémoire d'un navigateur mobile, en particulier lors de la séparation six pistes. Commencer avec l'extrait intégré. Garder Safari ouvert, éviter les autres tâches lourdes. La compilation et le test réel des modèles sur iPhone restent à valider après publication ; il est possible que Safari ne puisse pas exécuter certains modèles. La séparation IA ne simule pas de pistes : en cas d'échec, l'application signale une erreur.
 
 ## Développement
 

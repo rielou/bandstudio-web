@@ -1,5 +1,5 @@
-const CACHE='bandstudio-shell-01';
-const shell=['./','./index.html','./src/style.css','./src/app.js','./src/audio.js','./src/dsp.js','./src/dsp-worker.js','./src/db.js','./src/separate-worker.js','./src/ffmpeg.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./demo.mp3'];
+const CACHE='bandstudio-shell-02';
+const shell=['./','./index.html','./src-v02/style.css','./src-v02/app.js','./src-v02/audio.js','./src-v02/dsp.js','./src-v02/dsp-worker.js','./src-v02/db.js','./src-v02/separate-worker.js','./src-v02/ffmpeg.js','./src-v02/mp4-audio.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./demo.mp3'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('bandstudio-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
