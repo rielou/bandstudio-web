@@ -1,50 +1,37 @@
-# Band Studio Web · v0.2
+# Band Studio Web · v0.3 (version légère)
 
-Une application de répétition musicale installable depuis Safari, hébergée sur GitHub Pages. Aucun traitement audio n'est effectué par un serveur.
+Application de répétition musicale installable depuis Safari, hébergée sur GitHub Pages. Aucun serveur personnel ni modèle d'intelligence artificielle.
 
-## Installation sur GitHub (Windows + Debian WSL)
+## Mettre à jour le dépôt existant (Debian WSL)
 
-1. Crée un nouveau dépôt GitHub **bandstudio-web**, **public** et vide (sans README, .gitignore ni licence automatique). La version gratuite de GitHub Pages nécessite un dépôt public. Seul le code de l'application et l'extrait de démonstration sont publiés, jamais les morceaux importés.
-2. Extrais cette archive ZIP dans Téléchargements. Sous Debian, ouvre le dossier contenant ce README. Par exemple :
+Télécharge l'archive dans Téléchargements. Depuis Debian :
 
 ```bash
-cd /mnt/c/Users/hp/Downloads/BandStudio-Web-v0.2/BandStudio-Web
-git init
+unzip -o /mnt/c/Users/hp/Downloads/BandStudio-Web-v0.3.zip -d /mnt/c/Users/hp/Downloads/BandStudio-Web-v0.1
+cd /mnt/c/Users/hp/Downloads/BandStudio-Web-v0.1/BandStudio-Web
+rm -f src/separate-worker.js src/ffmpeg.js
 git add .
-git commit -m "Band Studio Web v0.2"
-git branch -M main
-git remote add origin https://github.com/rielou/bandstudio-web.git
-git push -u origin main
+git commit -m "Band Studio v0.3 - lecteur leger et fichiers longs"
+git push
 ```
 
-3. Sur le nouveau dépôt GitHub, ouvre **Settings → Pages → Build and deployment → Source → GitHub Actions**.
-4. Si nécessaire, ouvre **Actions → Build and deploy Band Studio Web → Run workflow** puis choisis **main**. Attends que les jobs build et deploy soient verts. La première compilation Rust peut prendre plusieurs dizaines de minutes.
-5. Le site sera alors disponible à l'adresse **https://rielou.github.io/bandstudio-web/** (si tu as utilisé ce nom de compte/dépôt).
-6. Sur iPhone : ouvrir le site dans **Safari → Partager → Sur l'écran d'accueil**.
+Attends que le dernier workflow soit vert sur https://github.com/rielou/bandstudio-web/actions. Aucun build Rust : le déploiement est beaucoup plus léger. Ferme les anciennes instances de Band Studio, puis ouvre https://rielou.github.io/bandstudio-web/?v=03 dans Safari. Vérifie que **v0.3** s'affiche dans l'en-tête. Le site existant et l'icône d'accueil sont conservés.
 
-Aucun PC à laisser allumé, pas d'abonnement à un hébergeur, pas d'AltStore. Le site est statique ; Internet est nécessaire pour le premier accès et les téléchargements de modèles. Si Safari conserve le cache, l'application et les pistes déjà enregistrées sont accessibles hors ligne. iOS peut purger ce cache et la bibliothèque ; exporte les pistes importantes.
+## Fonctionnalités
 
-## Mise à jour v0.2
+- Import local de fichiers audio et vidéo depuis Fichiers ou Photos. MP3, WAV, M4A, MP4, MOV pris en charge pour l'analyse. Lecture native des autres formats compatibles avec Safari.
+- Lecture directe du fichier original via une URL Blob locale, sans décoder le morceau entier. Pas de limite de durée codée ; la taille acceptable dépend du stockage, du navigateur et du format.
+- Extraction d'un court extrait d'environ 40 secondes, directement depuis le fichier. Pour MP4/MOV/M4A non fragmentés, seuls les échantillons audio nécessaires sont lus, sans décoder la vidéo. MP3 et WAV sont extraits par tranches. Analyse automatique au début et possibilité de réanalyser un passage choisi.
+- BPM et tonalité : estimations (avec incertitude sur les morceaux complexes, le tempo pouvant être détecté en moitié/double).
+- Vitesse 50–150 % indépendamment de la tonalité ; transposition ±6 demi-tons. Lecture native pour la vitesse seule, AudioWorklet SoundTouchJS lorsqu'une transposition est demandée. Pas de rendu préalable de tout le morceau. Si la transposition est indisponible sur un navigateur, la vitesse native reste accessible.
+- Lecture, pause, déplacement, boucle. Télécharger le fichier d'origine, non modifié. Pas d'export du fichier transposé dans cette version légère.
+- Bibliothèque locale IndexedDB : les originaux existants sont conservés, même si les anciennes pistes séparées ne sont plus affichées. Les métadonnées sont mises à jour séparément des gros fichiers. Si le stockage échoue, l'écoute reste possible pendant la session. iOS peut purger les données du navigateur.
+- Extrait de démonstration de 20 secondes intégré.
+- Pas de séparation IA, de mixeur de pistes, de Demucs, de FFmpeg.wasm ou de téléchargement de modèles. Le cache des anciens modèles est retiré lors de la mise à jour ; les fichiers importés sont conservés.
 
-Le modèle CPU ONNX est proposé par défaut, car le moteur Demucs WebGPU s'est arrêté sur le site publié alors que le CPU a terminé les quatre pistes de l'extrait. Le CPU reste lent, surtout sur mobile. Les options GPU sont expérimentales. Les vidéos MP4/MOV non fragmentées sont démultiplexées localement en audio seul, sans charger leurs images ; FFmpeg.wasm est le secours pour les cas incompatibles. Le lecteur de l'original utilise le moteur média natif de Safari. Les erreurs sont affichées dans un diagnostic copiable. La détection et le mixeur ne changent pas.
+## Vérification
 
-Pour mettre à jour un dépôt existant, écraser les fichiers dans le dossier du projet (sans supprimer son dossier .git), puis git add, git commit et git push. Une fois la publication GitHub Actions verte, recharger le site et vérifier « v0.2 » dans l’en-tête. Le stockage IndexedDB est conservé.
-
-## Utilisation
-
-- **Choisir dans Fichiers** : sélecteur sans filtre d'extension, pour MP3, WAV, FLAC, M4A, MP4, MOV, etc. Le décodage natif est tenté d'abord, puis FFmpeg.wasm extrait l'audio si besoin. La vidéo elle-même n'est ni conservée ni envoyée.
-- **Choisir une vidéo dans Photos** : sélecteur vidéo dédié.
-- **Essayer un extrait de démonstration** : 20 secondes d'audio original inclus dans le site ; aucun fichier personnel à télécharger.
-- **Séparation IA** : Demucs-rs via WebGPU, modèles 4 ou 6 pistes (voix, batterie, basse, autres ; le six pistes ajoute guitare et piano). Le navigateur doit prendre en charge WebGPU ; si ce n'est pas le cas, un modèle ONNX avec WebAssembly CPU à quatre pistes est proposé. La qualité, le temps de calcul et la compatibilité dépendent du navigateur, de la mémoire, du modèle et du morceau. La solution CPU peut être particulièrement lente. Les modèles sont téléchargés au premier usage et peuvent rester en cache. Les pistes "autres" regroupent les instruments non identifiés. Il ne s'agit pas d'une isolation parfaite de tous les instruments.
-- **Mixer** : lecture synchronisée, volume, solo (S), mute (M), original/mix, boucle du morceau.
-- **Réglages** : vitesse 50–150 %, transposition ±6 demi-tons. Appuie sur Appliquer. WSOLA et rééchantillonnage indépendants, avec alignement commun aux pistes. Les résultats restent approximatifs et peuvent présenter des artefacts.
-- **BPM et tonalité** : estimations automatiques, pas de détection d'accords. Les changements de tempo ou modulations dans un morceau complexe ne sont pas suivis séparément.
-- **Exporter** : mix WAV ou MP3 ; chaque piste séparée WAV. L'export inclut les réglages appliqués (le volume/mute/solo concerne le mix ; l'export individuel conserve la piste entière).
-- **Bibliothèque** : stockage IndexedDB local au navigateur. Les utilisateurs du groupe ont chacun leur propre bibliothèque. Pour partager un morceau traité, exporter le mix ou les pistes et les transmettre séparément.
-
-## Limites de cette première version
-
-150 Mo par fichier audio et jusqu’à 1 Go pour une vidéo MP4/MOV dont la piste audio peut être extraite directement ; 8 minutes par morceau ; un morceau de plus de trois minutes peut saturer la mémoire d'un navigateur mobile, en particulier lors de la séparation six pistes. Commencer avec l'extrait intégré. Garder Safari ouvert, éviter les autres tâches lourdes. La compilation et le test réel des modèles sur iPhone restent à valider après publication ; il est possible que Safari ne puisse pas exécuter certains modèles. La séparation IA ne simule pas de pistes : en cas d'échec, l'application signale une erreur.
+Voir TESTING.md. Les tests de navigation ont été exécutés sur Chromium en format mobile et sur les médias de test générés. Le test sur l'iPhone réel doit être fait après la publication.
 
 ## Développement
 
@@ -55,6 +42,4 @@ npm run build
 python3 -m http.server 8080 --directory dist
 ```
 
-Le build local ci-dessus contient le mode CPU ONNX. Pour compiler aussi WebGPU, voir le workflow `.github/workflows/deploy.yml` : il récupère et compile la révision épinglée de demucs-rs, puis transmet le répertoire généré avec `DEMUCS_WASM_DIR`. Tous les assets sont servis avec des chemins relatifs pour un site GitHub Pages dans un sous-répertoire. Le modèle de séparation est téléchargé à l'exécution, pas inclus dans le ZIP.
-
-Sources et licences : `THIRD_PARTY.md`.
+Le build statique utilise SoundTouchJS (AudioWorklet, environ 74 Ko) et aucun moteur IA. Voir THIRD_PARTY.md. Les morceaux restent locaux et les membres du groupe ont chacun leur bibliothèque. Un lien YouTube n'est pas un lien direct vers un fichier audio : aucune conversion YouTube n'est intégrée.

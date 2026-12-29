@@ -36,3 +36,70 @@ export async function extractMp4Audio(file){
  const outMoov=atom('moov',[original(b,mvhd),original(b,tr)]);
  return new Blob([ftyp,mdat,...chunks,outMoov],{type:'audio/mp4'});
 }
+
+// A bounded, independently playable M4A excerpt from a long MP4/MOV. No video
+// bytes are read. Only complete audio chunks around the requested time are used.
+const n32=(...values)=>{const a=new Uint8Array(values.length*4),v=view(a);values.forEach((n,i)=>v.setUint32(i*4,n));return a;};
+function setDuration(b,box,kind,duration){
+ const a=original(b,box),v=view(a),p=box.head,version=a[p];
+ let off;
+ if(kind==='tkhd')off=p+(version===1?28:20);
+ else off=p+(version===1?24:16);
+ if(version===1){v.setUint32(off,Math.floor(duration/2**32));v.setUint32(off+4,duration>>>0);}else v.setUint32(off,Math.min(U32,duration));
+ return a;
+}
+function timescale(b,box){const v=view(b);return v.getUint32(box.payload+(b[box.payload]===1?20:12));}
+function replaceChildren(b,box,replacements,omit=new Set()){return atom(box.type,boxes(b,box.payload,box.end).filter(c=>!omit.has(c.type)).map(c=>replacements.get(c.type)||original(b,c)));}
+export async function extractMp4Excerpt(file,startSeconds=0,maxSeconds=40){
+ const top=await topLevel(file);
+ if(top.some(x=>x.type==='moof'))throw Error('Vidéo MP4 fragmentée non prise en charge pour l’analyse automatique.');
+ const m=top.find(x=>x.type==='moov');if(!m||m.end-m.start>32*1024*1024)throw Error('Index MP4 indisponible.');
+ const b=new Uint8Array(await file.slice(m.start,m.end).arrayBuffer()),moov=boxes(b)[0],v=view(b);
+ const movie=boxes(b,moov.payload,moov.end),mvhd=movie.find(x=>x.type==='mvhd');
+ const tr=movie.filter(x=>x.type==='trak').find(t=>{const md=nested(b,t,'mdia'),h=md&&nested(b,md,'hdlr');return h&&h.payload+12<=h.end&&text(b,h.payload+8)==='soun';});
+ if(!tr)throw Error('Aucune piste audio dans ce fichier.');
+ const mdia=nested(b,tr,'mdia'),mdhd=nested(b,mdia,'mdhd'),tkhd=nested(b,tr,'tkhd'),minf=nested(b,mdia,'minf'),stbl=nested(b,minf,'stbl'),stsc=nested(b,stbl,'stsc'),stsz=nested(b,stbl,'stsz'),stts=nested(b,stbl,'stts'),stsd=nested(b,stbl,'stsd'),offsets=nested(b,stbl,'stco')||nested(b,stbl,'co64');
+ if(!mvhd||!mdhd||!tkhd||!stsc||!stsz||!stts||!stsd||!offsets)throw Error('Index audio MP4 non compatible.');
+ const scale=timescale(b,mdhd),movieScale=timescale(b,mvhd);if(!scale||!movieScale)throw Error('Horloge audio invalide.');
+ const chunkCount=v.getUint32(offsets.payload+4),step=offsets.type==='co64'?8:4,entryCount=v.getUint32(stsc.payload+4),fixed=v.getUint32(stsz.payload+4),sampleCount=v.getUint32(stsz.payload+8),timingCount=v.getUint32(stts.payload+4);
+ if(!chunkCount||!entryCount||!timingCount||chunkCount>2e6||sampleCount>1e8||offsets.payload+8+chunkCount*step>offsets.end||stsc.payload+8+entryCount*12>stsc.end||stts.payload+8+timingCount*8>stts.end||(!fixed&&stsz.payload+12+sampleCount*4>stsz.end))throw Error('Index audio trop grand ou invalide.');
+ const entries=[];for(let i=0;i<entryCount;i++){let p=stsc.payload+8+i*12;entries.push([v.getUint32(p),v.getUint32(p+4),v.getUint32(p+8)]);}
+ const timing=[];let totalTime=0;for(let i=0;i<timingCount;i++){let p=stts.payload+8+i*8,c=v.getUint32(p),d=v.getUint32(p+4);if(!c||!d)throw Error('Horloge audio invalide.');timing.push([c,d]);totalTime+=c*d;}
+ if(entries[0][0]!==1||entries.some((x,i)=>!x[1]||(i&&x[0]<=entries[i-1][0])))throw Error('Chunks audio invalides.');
+ const targetStart=Math.max(0,Math.min(startSeconds*scale,Math.max(0,totalTime-6*scale))),targetEnd=Math.min(totalTime,targetStart+maxSeconds*scale);
+ const chunks=[],relative=[],sizes=[],chunkMap=[],clipTimes=[];const mdats=top.filter(x=>x.type==='mdat');
+ let sample=0,j=0,ti=0,tUsed=0,clock=0,clipDuration=0,byteTotal=0,actualStart=null;
+ function appendTime(c,d){const last=clipTimes.at(-1);if(last&&last[1]===d)last[0]+=c;else clipTimes.push([c,d]);}
+ for(let i=0;i<chunkCount&&clock<targetEnd;i++){
+  while(j+1<entries.length&&entries[j+1][0]<=i+1)j++;
+  const count=entries[j][1];if(sample+count>sampleCount)throw Error('Nombre d’échantillons invalide.');
+  let remain=count,chunkTime=0,runs=[];
+  while(remain>0){const t=timing[ti];if(!t)throw Error('Table de temps invalide.');const n=Math.min(remain,t[0]-tUsed);runs.push([n,t[1]]);chunkTime+=n*t[1];remain-=n;tUsed+=n;if(tUsed===t[0]){ti++;tUsed=0;}}
+  if(clock+chunkTime>targetStart&&clock<targetEnd){
+   // Select sample ranges within each chunk to keep analysis bounded even for files
+   // which interleave all audio in very large chunks.
+   let skip=0,take=0,local=clock,selectedRuns=[];
+   for(const [n,d] of runs){const before=Math.max(0,Math.min(n,Math.floor((targetStart-local)/d))),after=Math.max(0,Math.min(n,Math.ceil((targetEnd-local)/d)));if(after>before){if(!take)skip+=before;take+=after-before;selectedRuns.push([after-before,d]);if(actualStart===null)actualStart=local+before*d;}else if(!take)skip+=n;local+=n*d;}
+   if(take){
+    let skipped=0,length=0;if(fixed){skipped=skip*fixed;length=take*fixed;}else{for(let k=0;k<skip;k++)skipped+=v.getUint32(stsz.payload+12+(sample+k)*4);for(let k=0;k<take;k++){let size=v.getUint32(stsz.payload+12+(sample+skip+k)*4);sizes.push(size);length+=size;}}
+    const p=offsets.payload+8+i*step,base=step===8?size64(v,p):v.getUint32(p),start=base+skipped;
+    if(!length||!mdats.some(m=>start>=m.payload&&start+length<=m.end))throw Error('Données audio MP4 invalides.');
+    if(byteTotal+length>24*1024*1024)throw Error('Extrait audio trop volumineux pour l’analyse.');
+    const currentChunk=chunks.length+1,desc=entries[j][2],last=chunkMap.at(-1);if(!last||last[1]!==take||last[2]!==desc)chunkMap.push([currentChunk,take,desc]);
+    relative.push(byteTotal);chunks.push(file.slice(start,start+length));byteTotal+=length;
+    for(const [n,d] of selectedRuns){appendTime(n,d);clipDuration+=n*d;}
+   }
+  }
+  sample+=count;clock+=chunkTime;
+ }
+ if(!chunks.length||!clipDuration)throw Error('Aucun extrait audio à analyser.');
+ const ftyp=brand(),mdat=new Uint8Array(8),mdatv=view(mdat);mdatv.setUint32(0,byteTotal+8);mdat.set([109,100,97,116],4);
+ const clipCount=clipTimes.reduce((s,x)=>s+x[0],0);
+ const table=atom('stbl',[original(b,stsd),atom('stts',[n32(0,clipTimes.length,...clipTimes.flat())]),atom('stsc',[n32(0,chunkMap.length,...chunkMap.flat())]),atom('stsz',[n32(0,fixed,clipCount,...sizes)]),atom('stco',[n32(0,relative.length,...relative.map(x=>ftyp.length+8+x))])]);
+ const clipMinf=replaceChildren(b,minf,new Map([['stbl',table]]));
+ const clipMdia=replaceChildren(b,mdia,new Map([['minf',clipMinf],['mdhd',setDuration(b,mdhd,'mdhd',clipDuration)]]));
+ const movieDuration=Math.round(clipDuration*movieScale/scale);
+ const clipTrak=replaceChildren(b,tr,new Map([['mdia',clipMdia],['tkhd',setDuration(b,tkhd,'tkhd',movieDuration)]]),new Set(['edts']));
+ const clipMoov=atom('moov',[setDuration(b,mvhd,'mvhd',movieDuration),clipTrak]);
+ return {blob:new Blob([ftyp,mdat,...chunks,clipMoov],{type:'audio/mp4'}),start:(actualStart||0)/scale,duration:clipDuration/scale};
+}
