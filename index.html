@@ -9,18 +9,18 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
-<link rel="stylesheet" href="./src-v03/style.css">
+<link rel="stylesheet" href="./src-v04/style.css">
 <title>Band Studio</title>
 </head>
 <body>
-<header><div class="brand"><img src="./icon-192.png" alt=""><div><strong>band<span>studio</span></strong><small>Ton espace de répétition · v0.3</small></div></div><div class="local"><i></i> Local</div></header>
+<header><div class="brand"><img src="./icon-192.png" alt=""><div><strong>band<span>studio</span></strong><small>Ton espace de répétition · v0.4</small></div></div><div class="local"><i></i> Local</div></header>
 <main>
 <section id="library">
 <div class="intro"><p class="eyebrow">BIBLIOTHÈQUE</p><h1>À toi de jouer.</h1><p>Travaille tes morceaux et tes enregistrements à ton rythme.</p></div>
-<div class="import-card" id="dropzone"><div class="import-symbol">＋</div><h2>Importer un morceau</h2><p>MP3, WAV, M4A, MP4, MOV… · fichiers longs acceptés</p><label for="file" class="button primary">Choisir dans Fichiers</label><input id="file" type="file" class="visually-hidden"><label for="video" class="button quiet">Choisir une vidéo dans Photos</label><input id="video" type="file" accept="video/*" class="visually-hidden"><button id="demo" class="demo-link">Essayer un extrait de démonstration</button></div>
+<div class="import-card" id="dropzone"><div class="import-symbol">＋</div><h2>Importer un morceau</h2><p>MP3, WAV, M4A, MP4, MOV… · seule la piste audio est conservée</p><label for="file" class="button primary">Importer un fichier</label><input id="file" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov,.aac,.aiff,.flac,.ogg,.opus" class="visually-hidden"><button id="demo" class="demo-link">Essayer un extrait de démonstration</button></div>
 <div class="section-title"><h2>Mes morceaux</h2><span id="songCount">0</span></div>
 <div id="songList" class="song-list"></div>
-<details class="info"><summary>Fichiers et confidentialité</summary><p>Les fichiers restent sur cet appareil. Il n’y a aucun modèle IA à télécharger. La durée n’est plus limitée à huit minutes ; la taille acceptable dépend du stockage et du navigateur. Les formats compatibles avec l’analyse par extrait sont MP3, WAV, M4A, MP4 et MOV. Safari peut supprimer les données locales : conserve tes originaux.</p></details>
+<details class="info"><summary>Fichiers et confidentialité</summary><p>Les audios restent sur cet appareil. Les vidéos MP4/MOV importées sont converties en M4A sans conserver les images. Il n’y a aucun modèle IA à télécharger. La durée n’est plus limitée à huit minutes ; la taille acceptable dépend du stockage et du navigateur. Les formats compatibles avec l’analyse par extrait sont MP3, WAV, M4A, MP4 et MOV. Safari peut supprimer les données locales : conserve tes originaux.</p></details>
 </section>
 <section id="studio" hidden>
 <button class="back" id="back">‹ Bibliothèque</button>
@@ -41,11 +41,11 @@
 <div class="button-row"><button id="reset" class="button secondary">Réinitialiser</button><button id="apply" class="button primary">Appliquer</button></div>
 <p class="note">Réglages appliqués en direct à la lecture. Aucun rendu intégral du morceau.</p>
 </section>
-<section class="panel"><div class="section-title"><h2>Fichier original</h2></div><button id="export" class="button secondary">Télécharger le fichier original</button><p class="note">La vitesse et la transposition modifient l’écoute, pas le fichier original.</p></section>
+<section class="panel"><div class="section-title"><h2>Fichier audio</h2></div><button id="export" class="button secondary">Télécharger l’audio</button><p class="note">La vitesse et la transposition modifient l’écoute, pas le fichier audio enregistré.</p></section>
 </section>
 <aside id="diagnostic" class="diagnostic" hidden><strong>Diagnostic</strong><p id="diagnosticText"></p><button id="copyDiagnostic" class="button secondary">Copier le diagnostic</button></aside>
 </main>
 <div id="busy" hidden role="status" aria-live="polite"><div class="busy-body"><div class="spinner"></div><div><strong id="busyTitle"></strong><p id="busyDetail"></p></div></div><progress id="progress"></progress></div>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="./src-v03/app.js"></script>
+<script type="module" src="./src-v04/app.js"></script>
 </body></html>

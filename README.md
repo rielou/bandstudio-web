@@ -1,37 +1,32 @@
-# Band Studio Web · v0.3 (version légère)
+# Band Studio Web · v0.4
 
-Application de répétition musicale installable depuis Safari, hébergée sur GitHub Pages. Aucun serveur personnel ni modèle d'intelligence artificielle.
+Application de répétition musicale installable depuis Safari et hébergée sur GitHub Pages. Aucun serveur personnel ni modèle d'intelligence artificielle.
 
 ## Mettre à jour le dépôt existant (Debian WSL)
 
 Télécharge l'archive dans Téléchargements. Depuis Debian :
 
 ```bash
-unzip -o /mnt/c/Users/hp/Downloads/BandStudio-Web-v0.3.zip -d /mnt/c/Users/hp/Downloads/BandStudio-Web-v0.1
+unzip -o /mnt/c/Users/hp/Downloads/BandStudio-Web-v0.4.zip -d /mnt/c/Users/hp/Downloads/BandStudio-Web-v0.1
 cd /mnt/c/Users/hp/Downloads/BandStudio-Web-v0.1/BandStudio-Web
-rm -f src/separate-worker.js src/ffmpeg.js
 git add .
-git commit -m "Band Studio v0.3 - lecteur leger et fichiers longs"
+git commit -m "Band Studio v0.4 - audio uniquement"
 git push
 ```
 
-Attends que le dernier workflow soit vert sur https://github.com/rielou/bandstudio-web/actions. Aucun build Rust : le déploiement est beaucoup plus léger. Ferme les anciennes instances de Band Studio, puis ouvre https://rielou.github.io/bandstudio-web/?v=03 dans Safari. Vérifie que **v0.3** s'affiche dans l'en-tête. Le site existant et l'icône d'accueil sont conservés.
+Attends que le dernier workflow soit vert sur https://github.com/rielou/bandstudio-web/actions. Ferme les anciennes instances de Band Studio, puis ouvre https://rielou.github.io/bandstudio-web/?v=04 dans Safari. Vérifie que **v0.4** s'affiche. Aucun changement de dépôt ni d'icône d'accueil nécessaire.
 
 ## Fonctionnalités
 
-- Import local de fichiers audio et vidéo depuis Fichiers ou Photos. MP3, WAV, M4A, MP4, MOV pris en charge pour l'analyse. Lecture native des autres formats compatibles avec Safari.
-- Lecture directe du fichier original via une URL Blob locale, sans décoder le morceau entier. Pas de limite de durée codée ; la taille acceptable dépend du stockage, du navigateur et du format.
-- Extraction d'un court extrait d'environ 40 secondes, directement depuis le fichier. Pour MP4/MOV/M4A non fragmentés, seuls les échantillons audio nécessaires sont lus, sans décoder la vidéo. MP3 et WAV sont extraits par tranches. Analyse automatique au début et possibilité de réanalyser un passage choisi.
-- BPM et tonalité : estimations (avec incertitude sur les morceaux complexes, le tempo pouvant être détecté en moitié/double).
-- Vitesse 50–150 % indépendamment de la tonalité ; transposition ±6 demi-tons. Lecture native pour la vitesse seule, AudioWorklet SoundTouchJS lorsqu'une transposition est demandée. Pas de rendu préalable de tout le morceau. Si la transposition est indisponible sur un navigateur, la vitesse native reste accessible.
-- Lecture, pause, déplacement, boucle. Télécharger le fichier d'origine, non modifié. Pas d'export du fichier transposé dans cette version légère.
-- Bibliothèque locale IndexedDB : les originaux existants sont conservés, même si les anciennes pistes séparées ne sont plus affichées. Les métadonnées sont mises à jour séparément des gros fichiers. Si le stockage échoue, l'écoute reste possible pendant la session. iOS peut purger les données du navigateur.
-- Extrait de démonstration de 20 secondes intégré.
-- Pas de séparation IA, de mixeur de pistes, de Demucs, de FFmpeg.wasm ou de téléchargement de modèles. Le cache des anciens modèles est retiré lors de la mise à jour ; les fichiers importés sont conservés.
-
-## Vérification
-
-Voir TESTING.md. Les tests de navigation ont été exécutés sur Chromium en format mobile et sur les médias de test générés. Le test sur l'iPhone réel doit être fait après la publication.
+- Un seul bouton d'import pour les fichiers audio et vidéo. MP3, WAV, M4A, MP4, MOV. L'iPhone propose les sources compatibles dans son sélecteur.
+- MP4/MOV ordinaires : extraction sans réencodage de la piste audio, de préférence AAC si plusieurs pistes existent ; stockage d'un fichier M4A ne contenant aucune image. Les vidéos sans son et les autres conteneurs vidéo non supportés sont refusés explicitement. Les MP4 fragmentés et certains codecs atypiques ne sont pas pris en charge.
+- Les vidéos de v0.3 sont converties lors de leur prochaine ouverture, après validation de la lecture audio ; si la conversion ou l'enregistrement échoue, l'ancien fichier stocké est conservé. Les autres morceaux restent inchangés.
+- Lecture native de l'audio, sans décoder un morceau entier en mémoire. Aucune durée maximale imposée par l'application ; la taille acceptable dépend du stockage, du navigateur et du format.
+- Analyse automatique du BPM et de la tonalité : décodage de l'audio court ou d'un extrait d'environ 40 secondes. Nouveaux extraits MP4 avec l'index en tête du fichier, pour améliorer la compatibilité Safari. Lorsque le décodage échoue sur un fichier pourtant lisible, touche **Analyser par lecture (20 s)** ; un lecteur silencieux indépendant transmet le signal audio natif à l'analyseur. Garde l'application ouverte pendant ces vingt secondes. Cette méthode nécessite aussi Web Audio et peut échouer si le navigateur bloque l'accès au signal. BPM et tonalité restent des estimations.
+- Vitesse 50–150 % indépendamment de la tonalité ; transposition ±6 demi-tons. Lecture native pour la vitesse seule, AudioWorklet SoundTouchJS lorsqu'une transposition est demandée.
+- Lecture, pause, déplacement, boucle. Télécharger l'audio enregistré, non modifié. Pas d'export du fichier transposé.
+- Bibliothèque locale IndexedDB. Les imports restent sur l'appareil, non partagés avec les autres membres. iOS peut purger les données du navigateur : conserve tes originaux. En cas de stockage plein, lecture possible pendant la session.
+- Extrait de démonstration intégré. Pas de séparation IA, de Demucs ni de téléchargement de modèles.
 
 ## Développement
 
@@ -42,4 +37,4 @@ npm run build
 python3 -m http.server 8080 --directory dist
 ```
 
-Le build statique utilise SoundTouchJS (AudioWorklet, environ 74 Ko) et aucun moteur IA. Voir THIRD_PARTY.md. Les morceaux restent locaux et les membres du groupe ont chacun leur bibliothèque. Un lien YouTube n'est pas un lien direct vers un fichier audio : aucune conversion YouTube n'est intégrée.
+Voir TESTING.md et THIRD_PARTY.md. Aucun téléchargement de musique à partir d'un lien YouTube n'est intégré.

@@ -4,7 +4,7 @@ import {build} from 'esbuild';
 const root=resolve(import.meta.dirname,'..');process.chdir(root);
 const dist='dist';
 await rm(dist,{recursive:true,force:true});await mkdir(dist,{recursive:true});
-await cp('public',dist,{recursive:true});await mkdir(join(dist,'src-v03'),{recursive:true});for(const f of ['app.js','style.css','audio.js','dsp.js','dsp-worker.js','db.js','mp4-audio.js','media-sample.js'])await copyFile(join('src',f),join(dist,'src-v03',f));await cp('index.html',join(dist,'index.html'));
+await cp('public',dist,{recursive:true});await mkdir(join(dist,'src-v04'),{recursive:true});for(const f of ['app.js','style.css','audio.js','dsp.js','dsp-worker.js','db.js','mp4-audio.js','media-sample.js','audio-import.js'])await copyFile(join('src',f),join(dist,'src-v04',f));await cp('index.html',join(dist,'index.html'));
 await writeFile(join(dist,'.nojekyll'),'');
 const dir=join(dist,'vendor','soundtouch');await mkdir(dir,{recursive:true});
 await build({stdin:{contents:"export {SoundTouchNode} from '@soundtouchjs/audio-worklet';",resolveDir:root,sourcefile:'soundtouch-node.js'},bundle:true,format:'esm',platform:'browser',outfile:join(dir,'node.js'),minify:true,legalComments:'inline'});

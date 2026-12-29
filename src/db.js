@@ -5,6 +5,6 @@ async function request(store,mode,fn){const d=await open();return new Promise((r
 const meta=s=>({id:s.id,duration:s.duration,analysis:s.analysis});
 export async function listSongs(){const [rows,details]=await Promise.all([request('songs','readonly',s=>s.getAll()),request('meta','readonly',s=>s.getAll())]);const m=new Map(details.map(a=>[a.id,a]));return rows.map(s=>({...s,...m.get(s.id)}));}
 export async function getSong(id){const [song,detail]=await Promise.all([request('songs','readonly',s=>s.get(id)),request('meta','readonly',s=>s.get(id))]);return song?{...song,...detail}:null;}
-export async function saveSong(song){await request('songs','readwrite',s=>s.put(song));await saveMeta(song);}
+export async function saveSong(song){const d=await open();return new Promise((resolve,reject)=>{const tx=d.transaction(['songs','meta'],'readwrite');tx.objectStore('songs').put(song);tx.objectStore('meta').put(meta(song));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Stockage interrompu'));});}
 export const saveMeta=song=>request('meta','readwrite',s=>s.put(meta(song)));
 export async function deleteSong(id){const d=await open();return new Promise((resolve,reject)=>{const tx=d.transaction(['songs','meta'],'readwrite');tx.objectStore('songs').delete(id);tx.objectStore('meta').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Suppression interrompue'));});}
