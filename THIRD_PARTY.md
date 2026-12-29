@@ -1,0 +1,6 @@
+# Composants externes / Third-party notices
+- **demucs-rs** by nikhilunni, repository and license: https://github.com/nikhilunni/demucs-rs (pinned revision f54c16f22f1c8b0017cdf6a5c0de3b5416290ca4). Rust inference engine is compiled in GitHub Actions. Its original license is copied alongside the deployed site. The original Demucs project: https://github.com/facebookresearch/demucs. Model weights are fetched directly from the URLs in the engine's model registry.
+- **demucs-web** 1.0.2 (MIT) by timcsy: https://github.com/timcsy/demucs-web. ONNX model: https://huggingface.co/timcsy/demucs-web-onnx. Model downloaded on demand.
+- **ONNX Runtime Web** 1.22.0 (MIT): https://github.com/microsoft/onnxruntime/tree/v1.22.0.
+- **@ffmpeg/ffmpeg** 0.12.15 (MIT) and **@ffmpeg/core** 0.12.10 (GPL-2.0-or-later): https://github.com/ffmpegwasm/ffmpeg.wasm — upstream source, build scripts and licensing notices. The FFmpeg core and included codec libraries are distributed under their respective licenses; corresponding upstream FFmpeg source https://github.com/FFmpeg/FFmpeg and LAME source https://lame.sourceforge.io/. No source code modifications are made to these packages.
+- The demo audio is an original generated sample for Band Studio. It is not a recording of an existing song.

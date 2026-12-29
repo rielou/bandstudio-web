@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141718">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="stylesheet" href="./src/style.css">
+<title>Band Studio</title>
+</head>
+<body>
+<header><div class="brand"><img src="./icon-192.png" alt=""><div><strong>band<span>studio</span></strong><small>Ton espace de répétition</small></div></div><div class="local"><i></i> Local</div></header>
+<main>
+<section id="library">
+<div class="intro"><p class="eyebrow">BIBLIOTHÈQUE</p><h1>À toi de jouer.</h1><p>Importe un morceau et travaille chaque instrument à ton rythme.</p></div>
+<div class="import-card" id="dropzone"><div class="import-symbol">＋</div><h2>Importer un morceau</h2><p>Audio ou vidéo · MP3, WAV, M4A, MP4, MOV…</p><label for="file" class="button primary">Choisir dans Fichiers</label><input id="file" type="file" class="visually-hidden"><label for="video" class="button quiet">Choisir une vidéo dans Photos</label><input id="video" type="file" accept="video/*" class="visually-hidden"><button id="demo" class="demo-link">Essayer un extrait de démonstration</button></div>
+<div class="section-title"><h2>Mes morceaux</h2><span id="songCount">0</span></div>
+<div id="songList" class="song-list"></div>
+<details class="info"><summary>Installation sur iPhone et confidentialité</summary><p>Dans Safari, touche Partager puis « Sur l’écran d’accueil ». Tes fichiers et tes pistes restent sur cet appareil. La première séparation télécharge un modèle d’IA. Une connexion et de la mémoire disponibles peuvent être nécessaires. Safari peut supprimer les données locales : exporte tes pistes importantes.</p></details>
+</section>
+<section id="studio" hidden>
+<button class="back" id="back">‹ Bibliothèque</button>
+<div class="song-head"><div class="cover" aria-hidden="true">♫</div><div><p class="eyebrow">MORCEAU</p><h1 id="songTitle"></h1><p id="songMeta"></p></div></div>
+<div class="metrics"><article><small>TEMPO</small><strong id="bpm">—</strong><span>BPM estimé</span></article><article><small>TONALITÉ</small><strong id="key">—</strong><span id="keyMode">Estimation</span></article><article><small>DURÉE</small><strong id="duration">—</strong><span>Original</span></article></div>
+<div class="player-panel">
+<canvas id="wave" height="90" aria-label="Forme d’onde audio"></canvas>
+<input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Position de lecture">
+<div class="time-row"><span id="current">0:00</span><span id="end">0:00</span></div>
+<div class="transport"><button id="rewind" aria-label="Reculer de 10 secondes">−10</button><button id="play" class="play" aria-label="Lire">▶</button><button id="forward" aria-label="Avancer de 10 secondes">+10</button><button id="loop" class="control" aria-pressed="false">Boucle</button></div>
+</div>
+<section class="panel"><div class="section-title"><div><h2>Séparation IA</h2><p id="separationHint">Les pistes sont calculées sur ton appareil.</p></div><span class="pill" id="engineIndicator">Demucs</span></div><div id="separationControls"><label for="model">Modèle</label><select id="model"><option value="">Chargement du catalogue…</option></select><button id="separate" class="button primary" disabled>Séparer les pistes</button><p class="note">Première utilisation : téléchargement du modèle. La séparation peut être lente et très gourmande en mémoire. Garde l’application ouverte.</p></div>
+<div id="trackControls" hidden><div class="mix-mode"><button id="originalMode" aria-pressed="false">Original</button><button id="mixMode" aria-pressed="true">Mix séparé</button></div><div id="tracks"></div><button class="button secondary" id="reseparate">Choisir un autre modèle</button></div>
+</section>
+<section class="panel"><div class="section-title"><h2>Réglages de répétition</h2></div>
+<label class="slider-label" for="tempo">Vitesse <strong id="tempoVal">100 %</strong></label><input type="range" id="tempo" min="50" max="150" step="5" value="100">
+<label class="slider-label" for="pitch">Transposition <strong id="pitchVal">0 demi-ton</strong></label><input type="range" id="pitch" min="-6" max="6" step="1" value="0">
+<p class="note" id="pitchPreview">Vitesse et tonalité indépendantes.</p>
+<div class="button-row"><button id="reset" class="button secondary">Réinitialiser</button><button id="apply" class="button primary">Appliquer</button></div>
+</section>
+<section class="panel"><div class="section-title"><h2>Exporter</h2></div><p class="note">Exporte le mix actuel ou chaque piste en WAV. Les réglages appliqués sont inclus.</p><div class="button-row"><button id="export" class="button primary">Exporter le mix WAV</button><button id="exportMp3" class="button secondary">Mix MP3</button></div><div id="individualExports"></div></section>
+</section>
+</main>
+<div id="busy" hidden role="status" aria-live="polite"><div class="busy-body"><div class="spinner"></div><div><strong id="busyTitle"></strong><p id="busyDetail"></p></div><button id="cancel" class="button quiet" hidden>Annuler</button></div><progress id="progress"></progress></div>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="./src/app.js"></script>
+</body></html>

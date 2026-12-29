@@ -1,0 +1,83 @@
+name: Build and deploy Band Studio Web
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout Band Studio
+        uses: actions/checkout@v4
+      - name: Checkout Demucs engine (pinned revision)
+        uses: actions/checkout@v4
+        with:
+          repository: nikhilunni/demucs-rs
+          ref: f54c16f22f1c8b0017cdf6a5c0de3b5416290ca4
+          path: .engine
+          persist-credentials: false
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Test DSP
+        run: npm test
+      - name: Install Rust and wasm-pack
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Cache compiled Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .engine
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+      - name: Compile real Demucs engine
+        id: demucs
+        continue-on-error: true
+        working-directory: .engine
+        run: wasm-pack build demucs-wasm --release --target web --out-dir ../web/src/wasm
+      - name: Build static site with WebGPU
+        if: steps.demucs.outcome == 'success'
+        env:
+          DEMUCS_WASM_DIR: .engine/web/src/wasm
+          DEMUCS_LICENSE: .engine/LICENSE
+        run: npm run build
+      - name: Build static site with CPU fallback if WebGPU compilation fails
+        if: steps.demucs.outcome != 'success'
+        run: |
+          echo "::warning::WebGPU engine could not compile; this deployment has the four-stem CPU fallback only."
+          npm run build
+      - name: Validate files
+        run: |
+          test -s dist/vendor/ffmpeg/ffmpeg-core.wasm
+          test -s dist/vendor/onnx/ort-wasm-simd-threaded.wasm
+          test -s dist/manifest.webmanifest
+          test -s dist/demo.mp3
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
